@@ -19,6 +19,7 @@ import com.example.insuranceproposal.dto.TariffSelectionRequest;
 import com.example.insuranceproposal.repository.ApplicationRepository;
 import com.example.insuranceproposal.tariff.Tariff;
 import com.example.insuranceproposal.tariff.TariffClient;
+import com.example.insuranceproposal.tariff.TariffLookupResponse;
 
 import org.springframework.http.HttpStatus;
 import com.example.insuranceproposal.domain.SelectedTariff;
@@ -70,27 +71,24 @@ public void saveTariffSelection(UUID applicationId, TariffSelectionRequest reque
                     HttpStatus.NOT_FOUND,
                     "Application not found"));
 	ensureApplicationIsInProgress(application);
-	//List<SelectedTariff> selectedTariffs=request.getSelectedTariffIds().stream().map(tariffId-> {SelectedTariff tariff= new SelectedTariff();tariff.setTariffId(tariffId);return tariff;}).toList();
-	List<SelectedTariff> selectedTariffs=new ArrayList<SelectedTariff>();
-	BigDecimal totalAmount=BigDecimal.ZERO;
-	 for (String tariffId : request.getSelectedTariffIds()) {
 
-	        Tariff tariff = tariffClient.findById(tariffId)
-	                .orElseThrow(() -> new ResponseStatusException(
-	                        HttpStatus.BAD_REQUEST,
-	                        "Unknown tariff: " + tariffId));
+	List<String> selectedTariffIds = request.getSelectedTariffIds();
+	TariffLookupResponse lookupResponse = tariffClient.lookupTariffs(selectedTariffIds);
 
-	        SelectedTariff selectedTariff = new SelectedTariff();
-	        selectedTariff.setTariffId(tariff.getTariffId());
-	        selectedTariffs.add(selectedTariff);
+	if (lookupResponse == null || lookupResponse.getTariffs() == null || lookupResponse.getTariffs().isEmpty()) {
+	    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown tariff in selection");
+	}
 
-	        totalAmount = totalAmount.add(tariff.getMonthlyPrice());
-	    }
+	List<SelectedTariff> applicationTariffs = new ArrayList<>();
+	for (Tariff tariff : lookupResponse.getTariffs()) {
+	    SelectedTariff selectedTariff = new SelectedTariff();
+	    selectedTariff.setTariffId(tariff.getTariffId());
+	    applicationTariffs.add(selectedTariff);
+	}
 
-	    application.setSelectedTariffs(selectedTariffs);
-	    application.setTotalAmount(totalAmount);
-
-	    applicationRepository.save(application);
+	application.setSelectedTariffs(applicationTariffs);
+	application.setTotalAmount(lookupResponse.getTotalMonthlyPrice());
+	applicationRepository.save(application);
 }
 
 public void saveBankDetails(UUID applicationId,BankDetailsRequest request) {
@@ -167,6 +165,4 @@ private void ensureApplicationIsInProgress(
                 HttpStatus.BAD_REQUEST,
                 "Only applications in progress can be modified");
     }
-}
-
-}
+}}

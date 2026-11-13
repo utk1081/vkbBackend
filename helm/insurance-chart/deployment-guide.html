@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insurance App Helm Deployment Guide</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      color: #1f2937;
+      background: #f9fafb;
+    }
+    h1, h2, h3 {
+      color: #111827;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    code {
+      font-family: Consolas, monospace;
+    }
+    ul {
+      line-height: 1.7;
+    }
+    .small {
+      font-size: 0.9em;
+      color: #4b5563;
+    }
+  </style>
+</head>
+<body>
+  <h1>Insurance App Deployment Guide</h1>
+  <div class="small">Helm + ECR + Kubernetes + EKS</div>
+
+  <div class="card">
+    <h2>1. Prerequisites</h2>
+    <ul>
+      <li>Docker installed</li>
+      <li>AWS CLI configured</li>
+      <li>kubectl installed</li>
+      <li>Helm installed</li>
+      <li>eks cluster ready and kube context configured</li>
+    </ul>
+
+    <pre><code>aws configure
+aws sts get-caller-identity
+kubectl get nodes
+helm version</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>2. Login to ECR</h2>
+    <pre><code>aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin 697391473527.dkr.ecr.eu-central-1.amazonaws.com</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>3. Build and push backend image</h2>
+    <pre><code>cd C:\D\ProjectDocs2026VKB\_insurance-proposal-backend\insurance-proposal-backend
+.
+.
+
+docker build -t 697391473527.dkr.ecr.eu-central-1.amazonaws.com/insurance-proposal-backend:latest .
+docker push 697391473527.dkr.ecr.eu-central-1.amazonaws.com/insurance-proposal-backend:latest</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>4. Build and push tariffclient image</h2>
+    <pre><code>cd C:\D\ProjectDocs2026VKB\_insurance-proposal-backend\tariffclient
+
+docker build -t 697391473527.dkr.ecr.eu-central-1.amazonaws.com/tariffclient:latest .
+docker push 697391473527.dkr.ecr.eu-central-1.amazonaws.com/tariffclient:latest</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>5. Push Redis image to ECR</h2>
+    <pre><code>aws ecr create-repository --repository-name redis --region eu-central-1
+
+docker pull redis:7.2-alpine
+docker tag redis:7.2-alpine 697391473527.dkr.ecr.eu-central-1.amazonaws.com/redis:latest
+docker push 697391473527.dkr.ecr.eu-central-1.amazonaws.com/redis:latest</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>6. Helm install</h2>
+    <pre><code>cd C:\D\ProjectDocs2026VKB\_insurance-proposal-backend\insurance-proposal-backend\helm\insurance-chart
+
+helm lint .
+helm template insurance-demo .
+helm install insurance-demo . --namespace insurance-demo --create-namespace</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>7. Helm upgrade after config or image changes</h2>
+    <pre><code>cd C:\D\ProjectDocs2026VKB\_insurance-proposal-backend\insurance-proposal-backend\helm\insurance-chart
+
+helm upgrade insurance-demo . --namespace insurance-demo</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>8. Verify workloads</h2>
+    <pre><code>kubectl get pods -A
+kubectl get svc -n insurance-demo
+kubectl get deployment -n insurance-demo
+kubectl logs -n insurance-demo deploy/insurance-backend --tail=100
+kubectl logs -n insurance-demo deploy/tariffclient --tail=100
+kubectl logs -n insurance-demo deploy/redis --tail=100</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>9. Test the backend service</h2>
+    <pre><code>$LB = kubectl get svc -n insurance-demo insurance-backend -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+Invoke-RestMethod "http://$LB/"
+
+# if health endpoint exists
+Invoke-RestMethod "http://$LB/actuator/health"
+
+# if instance info endpoint exists
+Invoke-RestMethod "http://$LB/instance-info"</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>10. Useful cleanup commands</h2>
+    <pre><code>helm uninstall insurance-demo --namespace insurance-demo
+kubectl delete namespace insurance-demo</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>11. Important Helm notes</h2>
+    <ul>
+      <li>Use <code>helm upgrade</code> after changing <code>values.yaml</code>.</li>
+      <li>Do not commit real OpenAI secrets to Git.</li>
+      <li>If the namespace already exists, do not create it again in the chart unless you want Helm to manage it.</li>
+      <li>The chart values file is the main place to change replicas, images, ports, and service types.</li>
+    </ul>
+  </div>
+</body>
+</html>

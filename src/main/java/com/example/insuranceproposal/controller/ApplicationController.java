@@ -1,7 +1,9 @@
 package com.example.insuranceproposal.controller;
 
+import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,5 +64,12 @@ public class ApplicationController {
 	@PostMapping("/applications/{applicationId}/submit")
 	public void submitApplication(@PathVariable UUID applicationId) {
 	    applicationService.submitApplication(applicationId);
+	}
+	
+	@GetMapping("/instance-info")
+	public Map<String, String> getInstanceInfo(@Value("${spring.application.name}") String appName,
+	                                           @Value("${local.server.port}") String port,
+	                                           @Value("${INSTANCE_NAME:unknown}") String instanceName) {
+	    return Map.of("application", appName, "port", port, "instance", instanceName);
 	}
 }

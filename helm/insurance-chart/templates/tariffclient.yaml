@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tariffclient
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: {{ .Values.tariffclient.replicaCount }}
+  selector:
+    matchLabels:
+      app: tariffclient
+  template:
+    metadata:
+      labels:
+        app: tariffclient
+    spec:
+      containers:
+        - name: tariffclient
+          image: "{{ .Values.tariffclient.image.repository }}:{{ .Values.tariffclient.image.tag }}"
+          imagePullPolicy: {{ .Values.tariffclient.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.tariffclient.service.targetPort }}
+          env:
+            - name: SERVER_PORT
+              value: "{{ .Values.tariffclient.service.targetPort }}"
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ .Values.tariffclient.env.SPRING_PROFILES_ACTIVE | quote }}
+          readinessProbe:
+            tcpSocket:
+              port: {{ .Values.tariffclient.service.targetPort }}
+            initialDelaySeconds: {{ .Values.tariffclient.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.tariffclient.readinessProbe.periodSeconds }}
+          livenessProbe:
+            tcpSocket:
+              port: {{ .Values.tariffclient.service.targetPort }}
+            initialDelaySeconds: {{ .Values.tariffclient.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.tariffclient.livenessProbe.periodSeconds }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tariffclient
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: tariffclient
+  ports:
+    - name: http
+      port: {{ .Values.tariffclient.service.port }}
+      targetPort: {{ .Values.tariffclient.service.targetPort }}
+  type: {{ .Values.tariffclient.service.type }}

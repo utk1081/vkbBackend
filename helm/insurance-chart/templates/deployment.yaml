@@ -1,0 +1,7 @@
+{{/*
+  This default generated deployment was replaced by app-specific templates:
+  - backend.yaml
+  - tariffclient.yaml
+  - redis.yaml
+  No manifests are rendered from this file.
+*/}}

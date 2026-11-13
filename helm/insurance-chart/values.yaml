@@ -1,0 +1,88 @@
+# Default values for insurance-chart.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+namespace: insurance-demo
+
+backend:
+  replicaCount: 3
+  image:
+    repository: 697391473527.dkr.ecr.eu-central-1.amazonaws.com/insurance-proposal-backend
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: LoadBalancer
+    port: 80
+    targetPort: 8080
+  env:
+    SPRING_PROFILES_ACTIVE: docker
+    SERVER_PORT: "8080"
+    SPRING_REDIS_HOST: redis
+    SPRING_REDIS_PORT: "6379"
+    TARIFF_SERVICE_BASE_URL: http://tariffclient:8082
+  readinessProbe:
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    tcpSocket:
+      port: 8080
+  livenessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 20
+    tcpSocket:
+      port: 8080
+
+tariffclient:
+  replicaCount: 1
+  image:
+    repository: 697391473527.dkr.ecr.eu-central-1.amazonaws.com/tariffclient
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 8082
+    targetPort: 8082
+  env:
+    SPRING_PROFILES_ACTIVE: docker
+    SERVER_PORT: "8082"
+  readinessProbe:
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    tcpSocket:
+      port: 8082
+  livenessProbe:
+    initialDelaySeconds: 20
+    periodSeconds: 20
+    tcpSocket:
+      port: 8082
+
+redis:
+  replicaCount: 1
+  image:
+    repository: 697391473527.dkr.ecr.eu-central-1.amazonaws.com/redis
+    tag: latest
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 6379
+    targetPort: 6379
+
+secret:
+  name: insurance-secrets
+  openAIKey: "replace-with-your-real-openai-key"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+podAnnotations: {}
+podLabels: {}
+podSecurityContext: {}
+securityContext: {}
+resources: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -4,6 +4,14 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Kubernetes secrets
+k8s/secret.yaml
+
 ### STS ###
 .apt_generated
 .classpath

@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tariffclient
+  namespace: insurance-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tariffclient
+  template:
+    metadata:
+      labels:
+        app: tariffclient
+    spec:
+      containers:
+        - name: tariffclient
+          image: 697391473527.dkr.ecr.eu-central-1.amazonaws.com/tariffclient:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8082
+          env:
+            - name: SERVER_PORT
+              value: "8082"
+            - name: SPRING_PROFILES_ACTIVE
+              value: "docker"
+          readinessProbe:
+            tcpSocket:
+              port: 8082
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8082
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tariffclient
+  namespace: insurance-demo
+spec:
+  selector:
+    app: tariffclient
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
+  type: ClusterIP
