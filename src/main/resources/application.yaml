@@ -12,6 +12,13 @@ spring:
       api-key: ${OPENAI_API_KEY}
       chat:
         model: gpt-5-mini
+      embedding:
+        model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
 
 tariff:
   service:
@@ -28,3 +35,7 @@ resilience4j:
         waitDurationInOpenState: 10s
         permittedNumberOfCallsInHalfOpenState: 2
         automaticTransitionFromOpenToHalfOpenEnabled: true
+
+qdrant:
+  base-url: ${QDRANT_BASE_URL:http://localhost:6333}
+  collection: insurance-knowledge

@@ -18,12 +18,11 @@ public class AiController {
     }
 
     @PostMapping("/ask")
-    public AiResponse ask(
-            @Valid @RequestBody AiRequest request) {
+    public AiResponse ask(@Valid @RequestBody AiRequest request) {
 
-        String answer =
-                aiService.askQuestion(request.question(), request.insuranceType());
-
-        return new AiResponse(answer);
+        return aiService.askQuestion(
+            request.question(),
+            request.insuranceType()
+        );
     }
 }
